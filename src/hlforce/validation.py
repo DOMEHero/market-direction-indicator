@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
+from .timeframes import pandas_frequency
 from .transitions import ACTION_COLUMNS, classify_transition
 
 
@@ -46,7 +47,7 @@ def build_future_position_targets(
 ) -> pd.DataFrame:
     if positions.empty:
         return pd.DataFrame()
-    horizon = pd.Timedelta(interval) * horizon_bars
+    horizon = pd.Timedelta(pandas_frequency(interval)) * horizon_bars
     rows: list[dict[str, float | str | pd.Timestamp]] = []
     for market, market_positions in positions.groupby("market", observed=True):
         times = sorted(market_positions["timestamp"].unique())

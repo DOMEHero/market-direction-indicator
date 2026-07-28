@@ -8,6 +8,8 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 
+from .timeframes import pandas_frequency
+
 
 @dataclass(frozen=True)
 class BacktestConfig:
@@ -62,7 +64,7 @@ def walk_forward_predict(
     interval: str,
 ) -> pd.DataFrame:
     outputs: list[pd.DataFrame] = []
-    seconds = pd.Timedelta(interval).total_seconds() * config.horizon_bars
+    seconds = pd.Timedelta(pandas_frequency(interval)).total_seconds() * config.horizon_bars
 
     for market, frame in dataset.groupby("market", observed=True):
         frame = frame.sort_values("timestamp").reset_index(drop=True).copy()

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from .timeframes import pandas_frequency
 from .transitions import ACTION_COLUMNS, infer_actions
 
 
@@ -17,13 +18,14 @@ class FeatureConfig:
 
 
 def _interval_seconds(interval: str) -> float:
-    return pd.Timedelta(interval).total_seconds()
+    return pd.Timedelta(pandas_frequency(interval)).total_seconds()
 
 
 def build_fill_bars(fills: pd.DataFrame, interval: str) -> pd.DataFrame:
     fills = infer_actions(fills)
     fills = fills.copy()
-    fills["bar_time"] = fills["timestamp"].dt.floor(interval) + pd.Timedelta(interval)
+    frequency = pandas_frequency(interval)
+    fills["bar_time"] = fills["timestamp"].dt.floor(frequency) + pd.Timedelta(frequency)
 
     aggregations: dict[str, tuple[str, str]] = {
         "open": ("price", "first"),
@@ -59,7 +61,7 @@ def build_fill_bars(fills: pd.DataFrame, interval: str) -> pd.DataFrame:
         index = pd.date_range(
             market_frame["timestamp"].min(),
             market_frame["timestamp"].max(),
-            freq=interval,
+            freq=frequency,
             tz="UTC",
         )
         market_frame = market_frame.set_index("timestamp").reindex(index)
