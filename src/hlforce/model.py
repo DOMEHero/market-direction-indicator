@@ -78,23 +78,21 @@ def walk_forward_predict(
             baseline = _baseline_prediction(frame, target)
             frame[pred_col] = baseline
 
-            last_fit = -config.refit_every
-            model: Pipeline | None = None
-            for i in range(config.min_train_bars, len(frame)):
-                # At prediction time i, labels ending at or after i are unknown.
-                train_stop = i - config.horizon_bars
+            for block_start in range(config.min_train_bars, len(frame), config.refit_every):
+                # At block_start, labels whose horizon reaches block_start are not yet known.
+                train_stop = block_start - config.horizon_bars
                 if train_stop < config.min_train_bars:
                     continue
-                if model is None or i - last_fit >= config.refit_every:
-                    train = frame.iloc[:train_stop].dropna(subset=[target])
-                    if len(train) < config.min_train_bars:
-                        continue
-                    model = _make_model(config.random_state)
-                    model.fit(train[feature_columns], train[target])
-                    last_fit = i
-                prediction = float(model.predict(frame.loc[[i], feature_columns])[0])
-                frame.loc[i, pred_col] = max(prediction, 0.0)
-                frame.loc[i, "model_source"] = "model"
+                train = frame.iloc[:train_stop].dropna(subset=[target])
+                if len(train) < config.min_train_bars:
+                    continue
+                model = _make_model(config.random_state)
+                model.fit(train[feature_columns], train[target])
+                block_end = min(block_start + config.refit_every, len(frame))
+                block_index = frame.index[block_start:block_end]
+                prediction = model.predict(frame.loc[block_index, feature_columns])
+                frame.loc[block_index, pred_col] = np.clip(prediction, 0.0, None)
+                frame.loc[block_index, "model_source"] = "model"
 
         up = frame["pred_up_force"].clip(lower=0)
         down = frame["pred_down_force"].clip(lower=0)

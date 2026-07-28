@@ -95,46 +95,60 @@ def state_reconciliation(
     positions: pd.DataFrame,
     fills_with_actions: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Check whether fills between snapshots reconstruct signed position changes."""
+    """Replay fills between consecutive snapshots and audit the next signed state."""
     if positions.empty:
         return pd.DataFrame()
     rows: list[dict[str, float | str | pd.Timestamp]] = []
     for market, market_positions in positions.groupby("market", observed=True):
-        times = sorted(market_positions["timestamp"].unique())
-        for start_time, end_time in zip(times[:-1], times[1:], strict=False):
-            before = market_positions[market_positions["timestamp"].eq(start_time)].set_index("address")
-            after = market_positions[market_positions["timestamp"].eq(end_time)].set_index("address")
-            market_fills = fills_with_actions[
-                fills_with_actions["market"].eq(market)
-                & fills_with_actions["timestamp"].gt(start_time)
-                & fills_with_actions["timestamp"].le(end_time)
-            ]
-            fill_delta = market_fills.assign(
-                signed_delta=np.where(
-                    market_fills["side"].eq("B"), market_fills["size"], -market_fills["size"]
-                )
-            ).groupby("address")["signed_delta"].sum()
-            addresses = before.index.union(after.index).union(fill_delta.index)
-            errors: list[float] = []
-            for address in addresses:
-                start = 0.0
-                end = 0.0
-                if address in before.index:
-                    row = before.loc[address]
-                    start = float(row["size"]) * (1 if row["side"] == "long" else -1)
-                if address in after.index:
-                    row = after.loc[address]
-                    end = float(row["size"]) * (1 if row["side"] == "long" else -1)
-                reconstructed = start + float(fill_delta.get(address, 0.0))
-                errors.append(abs(reconstructed - end))
+        times = pd.DatetimeIndex(sorted(market_positions["timestamp"].unique()))
+        if len(times) < 2:
+            continue
+        signed_positions = market_positions.assign(
+            signed_size=np.where(
+                market_positions["side"].eq("long"),
+                market_positions["size"],
+                -market_positions["size"],
+            )
+        )
+        snapshots = {
+            timestamp: snap.set_index("address")["signed_size"]
+            for timestamp, snap in signed_positions.groupby("timestamp", observed=True)
+        }
+        market_fills = fills_with_actions[fills_with_actions["market"].eq(market)].copy()
+        market_fills["signed_delta"] = np.where(
+            market_fills["side"].eq("B"), market_fills["size"], -market_fills["size"]
+        )
+        # interval index j denotes (times[j], times[j + 1]].
+        interval_index = times.searchsorted(
+            pd.DatetimeIndex(market_fills["timestamp"]), side="left"
+        ) - 1
+        market_fills["interval_index"] = interval_index
+        valid = market_fills["interval_index"].between(0, len(times) - 2)
+        deltas = (
+            market_fills.loc[valid]
+            .groupby(["interval_index", "address"], observed=True)["signed_delta"]
+            .sum()
+        )
+        for j, (start_time, end_time) in enumerate(zip(times[:-1], times[1:], strict=False)):
+            before = snapshots.get(start_time, pd.Series(dtype=float))
+            after = snapshots.get(end_time, pd.Series(dtype=float))
+            try:
+                current_delta = deltas.xs(j, level="interval_index")
+            except KeyError:
+                current_delta = pd.Series(dtype=float)
+            addresses = before.index.union(after.index).union(current_delta.index)
+            start_values = before.reindex(addresses, fill_value=0.0)
+            end_values = after.reindex(addresses, fill_value=0.0)
+            reconstructed = start_values + current_delta.reindex(addresses, fill_value=0.0)
+            errors = (reconstructed - end_values).abs().to_numpy()
             rows.append(
                 {
                     "market": market,
                     "timestamp": start_time,
                     "next_snapshot_time": end_time,
                     "accounts": len(errors),
-                    "mean_abs_position_error": float(np.mean(errors)) if errors else 0.0,
-                    "exact_match_share": float(np.mean(np.array(errors) < 1e-9)) if errors else 1.0,
+                    "mean_abs_position_error": float(np.mean(errors)) if len(errors) else 0.0,
+                    "exact_match_share": float(np.mean(errors < 1e-9)) if len(errors) else 1.0,
                 }
             )
     return pd.DataFrame(rows)
