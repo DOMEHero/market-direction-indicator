@@ -1,4 +1,4 @@
-# Hyperliquid Force Lab
+# Market Direction Indicator
 
 Research code for estimating **upward force** and **downward force** from full-market Hyperliquid position-cost snapshots and fills, with strict timestamp consistency and post-T validation.
 
@@ -63,7 +63,7 @@ uv sync --extra dev --extra parquet
 ## Run a complete deterministic demo
 
 ```bash
-uv run hlforce demo --output artifacts/demo --minutes 720
+uv run market-direction-indicator demo --output artifacts/demo --minutes 720
 ```
 
 Open the dashboard:
@@ -83,7 +83,7 @@ artifacts/demo/15m/charts/BNB.html
 ## Run on historical data
 
 ```bash
-uv run hlforce backtest \
+uv run market-direction-indicator backtest \
   --fills data/fills.parquet \
   --positions data/positions.parquet \
   --markets BTC,ETH,BNB \

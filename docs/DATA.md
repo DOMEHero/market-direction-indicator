@@ -5,7 +5,7 @@
 Hyperliquid publishes node fill archives in a requester-pays S3 bucket. Newer data is written in block-batched node-fill format. Download the relevant hourly objects, then parse them with:
 
 ```bash
-uv run hlforce parse-node-fills \
+uv run market-direction-indicator parse-node-fills \
   --input data/raw/20260101-12.jsonl \
   --output data/normalized/fills.csv.gz
 ```

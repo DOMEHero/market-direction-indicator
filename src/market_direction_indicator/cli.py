@@ -11,7 +11,7 @@ from .io import read_table, write_table
 from .pipeline import PipelineConfig, run_pipeline
 from .synthetic import SyntheticConfig, generate_synthetic_data
 
-app = typer.Typer(no_args_is_help=True, help="Hyperliquid upward/downward force research toolkit.")
+app = typer.Typer(no_args_is_help=True, help="Market direction indicator research toolkit.")
 
 
 def _split(value: str) -> tuple[str, ...]:

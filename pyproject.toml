@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hyperliquid-force-lab"
+name = "market-direction-indicator"
 version = "0.1.0"
 description = "No-lookahead modeling and validation of upward/downward market force from Hyperliquid positions and fills."
 readme = "README.md"
@@ -25,10 +25,10 @@ parquet = ["pyarrow>=18"]
 dev = ["pytest>=8", "ruff>=0.9", "mypy>=1.14", "pyarrow>=18"]
 
 [project.scripts]
-hlforce = "hlforce.cli:app"
+market-direction-indicator = "market_direction_indicator.cli:app"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/hlforce"]
+packages = ["src/market_direction_indicator"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from hlforce.model import BacktestConfig, walk_forward_predict
+from market_direction_indicator.model import BacktestConfig, walk_forward_predict
 
 
 def test_walk_forward_predictions_are_nonnegative() -> None:

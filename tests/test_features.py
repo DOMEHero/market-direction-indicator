@@ -1,8 +1,8 @@
 import pandas as pd
 
-from hlforce.features import FeatureConfig, build_dataset
-from hlforce.schema import normalize_fills, normalize_positions
-from hlforce.synthetic import SyntheticConfig, generate_synthetic_data
+from market_direction_indicator.features import FeatureConfig, build_dataset
+from market_direction_indicator.schema import normalize_fills, normalize_positions
+from market_direction_indicator.synthetic import SyntheticConfig, generate_synthetic_data
 
 
 def test_targets_are_strictly_future() -> None:

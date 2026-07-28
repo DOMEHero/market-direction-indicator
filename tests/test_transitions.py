@@ -1,4 +1,4 @@
-from hlforce.transitions import classify_transition
+from market_direction_indicator.transitions import classify_transition
 
 
 def test_short_to_long_reversal_is_split() -> None:

@@ -94,7 +94,7 @@ def write_dashboard_index(markets, intervals, output_dir: str | Path) -> Path:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hyperliquid Force Lab</title>
+  <title>Market Direction Indicator</title>
   <style>
     body {{ margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; }}
     header {{ display: flex; gap: 16px; align-items: center; padding: 14px 20px; background: white; border-bottom: 1px solid #e2e8f0; }}
@@ -106,7 +106,7 @@ def write_dashboard_index(markets, intervals, output_dir: str | Path) -> Path:
 </head>
 <body>
   <header>
-    <h1>Hyperliquid upward/downward force</h1>
+    <h1>Market Direction Indicator</h1>
     <label>Market <select id="market">{market_options}</select></label>
     <label>Interval <select id="interval">{interval_options}</select></label>
   </header>
