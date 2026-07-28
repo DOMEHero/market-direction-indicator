@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.ensemble import ExtraTreesRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 
@@ -25,13 +25,12 @@ def _make_model(random_state: int) -> Pipeline:
             ("imputer", SimpleImputer(strategy="median", add_indicator=True)),
             (
                 "regressor",
-                HistGradientBoostingRegressor(
-                    loss="squared_error",
-                    learning_rate=0.06,
-                    max_iter=180,
-                    max_leaf_nodes=20,
-                    min_samples_leaf=20,
-                    l2_regularization=1.0,
+                ExtraTreesRegressor(
+                    n_estimators=96,
+                    max_depth=10,
+                    min_samples_leaf=5,
+                    max_features=0.75,
+                    n_jobs=-1,
                     random_state=random_state,
                 ),
             ),
@@ -51,8 +50,7 @@ def _baseline_prediction(frame: pd.DataFrame, target: str) -> pd.Series:
     source = observed_map[target]
     values = frame[source].ewm(span=15, adjust=False).mean().shift(1)
     if target in {"target_up_force", "target_down_force"}:
-        interval_seconds = frame["interval_seconds"].iloc[0]
-        values = values / interval_seconds
+        values = values / frame["interval_seconds"].iloc[0]
     return values.fillna(0.0)
 
 
@@ -70,35 +68,32 @@ def walk_forward_predict(
         frame = frame.sort_values("timestamp").reset_index(drop=True).copy()
         frame["interval_seconds"] = seconds
         prediction_columns = [f"pred_{target.removeprefix('target_')}" for target in target_columns]
-        for pred_col in prediction_columns:
-            frame[pred_col] = np.nan
+        for target, pred_col in zip(target_columns, prediction_columns, strict=True):
+            frame[pred_col] = _baseline_prediction(frame, target)
         frame["model_source"] = "baseline"
 
-        for target, pred_col in zip(target_columns, prediction_columns, strict=True):
-            baseline = _baseline_prediction(frame, target)
-            frame[pred_col] = baseline
-
-            for block_start in range(config.min_train_bars, len(frame), config.refit_every):
-                # At block_start, labels whose horizon reaches block_start are not yet known.
-                train_stop = block_start - config.horizon_bars
-                if train_stop < config.min_train_bars:
-                    continue
-                train = frame.iloc[:train_stop].dropna(subset=[target])
-                if len(train) < config.min_train_bars:
-                    continue
-                model = _make_model(config.random_state)
-                model.fit(train[feature_columns], train[target])
-                block_end = min(block_start + config.refit_every, len(frame))
-                block_index = frame.index[block_start:block_end]
-                prediction = model.predict(frame.loc[block_index, feature_columns])
-                frame.loc[block_index, pred_col] = np.clip(prediction, 0.0, None)
-                frame.loc[block_index, "model_source"] = "model"
+        for block_start in range(config.min_train_bars, len(frame), config.refit_every):
+            # Labels whose future window reaches block_start are not available yet.
+            train_stop = block_start - config.horizon_bars
+            if train_stop < config.min_train_bars:
+                continue
+            train = frame.iloc[:train_stop].dropna(subset=target_columns)
+            if len(train) < config.min_train_bars:
+                continue
+            model = _make_model(config.random_state)
+            model.fit(train[feature_columns], train[target_columns])
+            block_end = min(block_start + config.refit_every, len(frame))
+            block_index = frame.index[block_start:block_end]
+            prediction = np.asarray(model.predict(frame.loc[block_index, feature_columns]))
+            if prediction.ndim == 1:
+                prediction = prediction[:, None]
+            frame.loc[block_index, prediction_columns] = np.clip(prediction, 0.0, None)
+            frame.loc[block_index, "model_source"] = "model"
 
         up = frame["pred_up_force"].clip(lower=0)
         down = frame["pred_down_force"].clip(lower=0)
         total = up + down
-        frame["pred_balance"] = (up - down) / total.replace(0, np.nan)
-        frame["pred_balance"] = frame["pred_balance"].fillna(0.0).clip(-1, 1)
+        frame["pred_balance"] = ((up - down) / total.replace(0, np.nan)).fillna(0.0).clip(-1, 1)
         frame["pred_activity"] = total
         realized_total = frame["target_up_force"] + frame["target_down_force"]
         frame["realized_balance"] = (
