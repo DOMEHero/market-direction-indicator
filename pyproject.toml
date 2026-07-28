@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hyperliquid-force-lab"
+version = "0.1.0"
+description = "No-lookahead modeling and validation of upward/downward market force from Hyperliquid positions and fills."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Tony" }]
+dependencies = [
+  "numpy>=2.0",
+  "pandas>=2.2",
+  "scikit-learn>=1.5",
+  "plotly>=5.24",
+  "typer>=0.15",
+  "PyYAML>=6.0",
+  "requests>=2.32",
+]
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=18"]
+dev = ["pytest>=8", "ruff>=0.9", "mypy>=1.14", "pyarrow>=18"]
+
+[project.scripts]
+hlforce = "hlforce.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hlforce"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
