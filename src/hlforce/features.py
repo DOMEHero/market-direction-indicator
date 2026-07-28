@@ -101,18 +101,23 @@ def build_position_features(
     if positions.empty:
         return bars[["market", "timestamp"]].copy()
 
-    marks = bars[["market", "timestamp", "close", "volatility"]].sort_values(
-        ["market", "timestamp"]
-    )
-    snapshots = positions.sort_values(["market", "timestamp"]).copy()
-    snapshots = pd.merge_asof(
-        snapshots,
-        marks,
-        on="timestamp",
-        by="market",
-        direction="backward",
-        allow_exact_matches=True,
-    )
+    marks = bars[["market", "timestamp", "close", "volatility"]].copy()
+    aligned_snapshots: list[pd.DataFrame] = []
+    for market, market_positions in positions.groupby("market", observed=True):
+        market_marks = (
+            marks[marks["market"].eq(market)]
+            .drop(columns="market")
+            .sort_values("timestamp")
+        )
+        current = pd.merge_asof(
+            market_positions.sort_values("timestamp"),
+            market_marks,
+            on="timestamp",
+            direction="backward",
+            allow_exact_matches=True,
+        )
+        aligned_snapshots.append(current)
+    snapshots = pd.concat(aligned_snapshots, ignore_index=True)
     signed = np.where(snapshots["side"].eq("long"), 1.0, -1.0)
     raw_distance = signed * np.log(snapshots["close"] / snapshots["entry_price"])
     snapshots["cost_distance"] = raw_distance / snapshots["volatility"].clip(lower=1e-6)
