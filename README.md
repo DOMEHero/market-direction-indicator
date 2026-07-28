@@ -66,7 +66,13 @@ uv sync --extra dev --extra parquet
 uv run hlforce demo --output artifacts/demo --minutes 720
 ```
 
-Open, for example:
+Open the dashboard:
+
+```text
+artifacts/demo/index.html
+```
+
+Or open an individual chart:
 
 ```text
 artifacts/demo/1m/charts/BTC.html
@@ -108,11 +114,11 @@ validation/state_reconciliation.csv
 validation/validation_report.md
 ```
 
-The validation target is **future fills and future position changes**, not future price direction. See [`docs/MODEL.md`](docs/MODEL.md).
+The validation target is **future fills and future position changes**, not future price direction. See [`docs/MODEL.md`](docs/MODEL.md) and [`docs/DATA.md`](docs/DATA.md).
 
 ## Method summary
 
-The implementation uses an expanding-window `HistGradientBoostingRegressor`. At each prediction timestamp, it trains only on rows whose entire future-label window has already elapsed. Early timestamps use an exponentially weighted baseline until enough training history exists.
+The implementation uses an expanding-window multi-output `ExtraTreesRegressor`. At each prediction timestamp, it trains only on rows whose entire future-label window has already elapsed. Early timestamps use an exponentially weighted baseline until enough training history exists.
 
 The force outputs are:
 

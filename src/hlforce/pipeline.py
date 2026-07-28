@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .chart import make_force_chart
+from .chart import make_force_chart, write_dashboard_index
 from .features import FeatureConfig, build_dataset
 from .io import write_table
 from .model import BacktestConfig, walk_forward_predict
@@ -81,4 +81,5 @@ def run_pipeline(
     write_table(combined, output / "all_predictions.csv.gz")
     if all_metrics:
         pd.concat(all_metrics, ignore_index=True).to_csv(output / "all_metrics.csv", index=False)
+    write_dashboard_index(config.markets, config.intervals, output)
     return combined

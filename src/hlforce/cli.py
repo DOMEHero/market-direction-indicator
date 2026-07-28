@@ -6,7 +6,7 @@ from typing import Annotated
 import pandas as pd
 import typer
 
-from .hyperliquid import download_candles
+from .hyperliquid import download_candles, parse_node_fills
 from .io import read_table, write_table
 from .pipeline import PipelineConfig, run_pipeline
 from .synthetic import SyntheticConfig, generate_synthetic_data
@@ -89,6 +89,17 @@ def download_candles_command(
     )
     write_table(frame, output)
     typer.echo(f"Wrote {len(frame):,} candles to {output}")
+
+
+@app.command("parse-node-fills")
+def parse_node_fills_command(
+    input: Annotated[Path, typer.Option(exists=True, readable=True)],
+    output: Annotated[Path, typer.Option()] = Path("data/normalized/fills.csv.gz"),
+) -> None:
+    """Normalize block-batched Hyperliquid node fill JSONL."""
+    frame = parse_node_fills(input)
+    write_table(frame, output)
+    typer.echo(f"Wrote {len(frame):,} raw fill records to {output}")
 
 
 if __name__ == "__main__":
