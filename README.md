@@ -1,6 +1,6 @@
 # Market Direction Indicator
 
-Research code for estimating **upward force** and **downward force** from full-market Hyperliquid position-cost snapshots and fills, with strict timestamp consistency and post-T validation.
+Research code for estimating **upward force** and **downward force** from full-market position-cost snapshots and fills, with post-T validation.
 
 ## What it produces
 
@@ -136,7 +136,3 @@ balance = (upward_force - downward_force) / (upward_force + downward_force)
 uv run pytest
 uv run ruff check .
 ```
-
-## License
-
-MIT
